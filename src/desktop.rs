@@ -4365,6 +4365,7 @@ mod ui_tests {
                 .rendered_text();
             assert!(text.as_str().contains("BFS distance"));
             assert!(text.as_str().contains("Cost and assumptions"));
+            reveal_navigation("chapter-toggle-graph", window, cx);
             window.click("chapter-toggle-graph", cx);
             window.render_frame(cx);
             assert!(window.try_find("pattern-bfs-distance").is_none());
