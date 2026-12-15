@@ -2300,10 +2300,19 @@ impl Workspace {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        if let Some(route) = leetdesk::curriculum::route_for_link(value)
+        use leetdesk::curriculum;
+        if let Some(route) = curriculum::route_for_link_from(value, &self.filter)
             .or_else(|| leetdesk::learning::route_for_link(value))
         {
+            let switch_at_code = curriculum::selected(&self.filter)
+                .zip(curriculum::selected(&route))
+                .is_some_and(|(a, b)| a.id == b.id)
+                && curriculum::code_language(&self.filter) != curriculum::code_language(&route);
             self.select_learning(route, cx);
+            if switch_at_code {
+                self.active_section = curriculum::CODE_SECTION_INDEX;
+                self.pending_section = Some(curriculum::CODE_HEADING.into());
+            }
             return true;
         }
         if let Some(slug) = leetdesk::learning::practice_slug_for_link(value) {
@@ -6028,6 +6037,21 @@ mod ui_tests {
             assert!(text.as_str().contains("核对思路"));
             assert!(text.as_str().contains("计数器等于已处理部分"));
             assert_eq!(workspace.editor.read(cx).value().as_ref(), draft);
+            let editor_language = workspace.practice_language;
+            view.update(cx, |workspace, cx| {
+                assert!(workspace.open_learning_link(
+                    "leetdesk://course-answer/start?lang=java",
+                    window,
+                    cx,
+                ));
+                assert_eq!(workspace.filter, "@course:start:java:answers");
+                assert_eq!(workspace.practice_language, editor_language);
+                assert_eq!(workspace.editor.read(cx).value().as_ref(), draft);
+                assert_eq!(
+                    workspace.active_section,
+                    leetdesk::curriculum::CODE_SECTION_INDEX
+                );
+            });
         })
         .unwrap();
     }
