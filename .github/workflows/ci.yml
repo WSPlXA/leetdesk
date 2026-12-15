@@ -55,3 +55,7 @@ jobs:
         run: |
           $env:LEETDESK_JDTLS_HOME = Join-Path $PWD 'tools\jdtls'
           cargo test --locked --no-default-features --test java_integration -- --ignored --test-threads=1
+      - name: Check Windows desktop build and updater
+        run: |
+          cargo check --locked --bin leetdesk
+          cargo test --locked --no-default-features --lib update::tests
