@@ -55,7 +55,17 @@ jobs:
         run: |
           $env:LEETDESK_JDTLS_HOME = Join-Path $PWD 'tools\jdtls'
           cargo test --locked --no-default-features --test java_integration -- --ignored --test-threads=1
-      - name: Test Windows desktop and updater
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Install gopls for Windows desktop tests
+        shell: bash
         run: |
-          cargo test --locked --features design-review --bin leetdesk
-          cargo test --locked --no-default-features --lib update::tests
+          set -euo pipefail
+          go install golang.org/x/tools/gopls@v0.25.0
+          gopls version
+      - name: Test Windows desktop
+        run: cargo test --locked --features design-review --bin leetdesk
+      - name: Test Windows updater
+        run: cargo test --locked --no-default-features --lib update::tests
