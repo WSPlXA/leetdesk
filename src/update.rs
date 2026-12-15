@@ -149,6 +149,7 @@ mod windows {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetCurrentPackageFullName(length: *mut u32, name: *mut u16) -> i32;
+        fn GetCurrentPackageFamilyName(length: *mut u32, name: *mut u16) -> i32;
         fn OpenProcess(access: u32, inherit: i32, pid: u32) -> *mut c_void;
         fn WaitForSingleObject(handle: *mut c_void, milliseconds: u32) -> u32;
         fn CloseHandle(handle: *mut c_void) -> i32;
@@ -167,6 +168,26 @@ mod windows {
     pub fn is_portable() -> bool {
         // APPMODEL_ERROR_NO_PACKAGE. Fail closed for other unexpected results.
         unsafe { GetCurrentPackageFullName(&mut 0, std::ptr::null_mut()) == 15700 }
+    }
+
+    pub fn packaged_data_dir() -> Result<Option<PathBuf>> {
+        use std::os::windows::ffi::OsStringExt;
+        let mut family = [0u16; 128];
+        let mut length = family.len() as u32;
+        let status = unsafe { GetCurrentPackageFamilyName(&mut length, family.as_mut_ptr()) };
+        if status == 15700 {
+            // APPMODEL_ERROR_NO_PACKAGE
+            return Ok(None);
+        }
+        ensure!(
+            status == 0 && (2..=128).contains(&length),
+            "cannot read Windows package identity: {status}"
+        );
+        let family = OsString::from_wide(&family[..length as usize - 1]);
+        let local =
+            PathBuf::from(std::env::var_os("LOCALAPPDATA").context("LOCALAPPDATA is unavailable")?);
+        ensure!(local.is_absolute(), "LOCALAPPDATA must be absolute");
+        Ok(Some(local.join("Packages").join(family).join("LocalState")))
     }
 
     fn client() -> Result<reqwest::blocking::Client> {

@@ -164,6 +164,11 @@ fn run() -> Result<()> {
 }
 
 fn default_data_dir() -> Result<PathBuf> {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    if let Some(path) = leetdesk::update::packaged_data_dir()? {
+        return Ok(path);
+    }
+
     #[cfg(target_os = "macos")]
     if let Some(home) = std::env::var_os("HOME") {
         return Ok(PathBuf::from(home).join("Library/Application Support/LeetDesk"));
