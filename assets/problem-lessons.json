@@ -801,7 +801,7 @@
   },
   "diameter-of-binary-tree": {
     "solution": {
-      "zh": "后序返回子树高度，同时用左右高度之和更新直径。每条最长路径都有一个最高转折点，会在该节点被完整结算。",
+      "zh": "后序返回子树高度，同时用左右高度之和更新直径。每条最长路径都有一个最高转折点，会在这个节点被完整结算。",
       "en": "Return subtree height in postorder and maximize left height plus right height. Every longest path has a highest turning node where both arms are considered together."
     },
     "cost": {
@@ -871,7 +871,7 @@
   },
   "kth-smallest-element-in-a-bst": {
     "solution": {
-      "zh": "BST 中序序列递增。按中序访问并递减 k，到零时返回该节点；显式栈可在找到后立即停止。",
+      "zh": "BST 中序序列递增。按中序访问并递减 k，到零时返回这个节点；显式栈可在找到后立即停止。",
       "en": "A BST's inorder sequence is sorted. Traverse inorder, decrementing k for each visited node; return when it reaches zero and stop further traversal."
     },
     "cost": {
@@ -1433,7 +1433,7 @@
   },
   "sudoku-solver": {
     "solution": {
-      "zh": "行、列、宫分别维护已用数字。选择空格尝试所有合法数字，递归失败就撤销；选择候选最少的空格能减少分支。",
+      "zh": "行、列、宫分别记下已用数字。选择空格尝试所有合法数字，递归失败就撤销；选择候选最少的空格能减少分支。",
       "en": "Track used digits for rows, columns, and boxes. Try legal digits in an empty cell and undo failed choices; selecting the cell with fewest candidates reduces branching."
     },
     "cost": {
@@ -1927,7 +1927,7 @@
   },
   "longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit": {
     "solution": {
-      "zh": "两个单调队列分别维护窗口最大和最小。差超限就推进左界并清理过期下标，合法后更新最长长度。",
+      "zh": "两个单调队列分别记下窗口最大和最小。差超限就推进左界并清理过期下标，合法后更新最长长度。",
       "en": "Maintain window maxima and minima with two monotonic deques. While their difference exceeds the limit, advance the left boundary and expire indices; update the longest valid length."
     },
     "cost": {
@@ -1997,7 +1997,7 @@
   },
   "sliding-window-median": {
     "solution": {
-      "zh": "双堆分别维护窗口的较小一半与较大一半，过期元素延迟到堆顶删除，并单独维护有效数量。物理条目超过窗口大小两倍时，用当前窗口重建，限制过期条目的空间占用。",
+      "zh": "双堆分别记下窗口的较小一半与较大一半，过期元素延迟到堆顶删除，并单独维护有效数量。物理条目超过窗口大小两倍时，用当前窗口重建，限制过期条目的空间占用。",
       "en": "Maintain the lower and upper window halves in two heaps with lazy expiration and separate logical sizes. Rebuild from the current window when physical entries exceed twice its size, bounding stale-entry storage."
     },
     "cost": {
@@ -4167,7 +4167,7 @@
   },
   "binary-search-tree-iterator": {
     "solution": {
-      "zh": "1. 构造时把根到最左节点的路径全部压栈。\n2. Next 弹出栈顶并保存其值，然后压入该节点右子树的整条左脊。\n3. HasNext 只判断栈是否非空。",
+      "zh": "1. 构造时把根到最左节点的路径全部压栈。\n2. Next 弹出栈顶并保存其值，然后压入这个节点右子树的整条左脊。\n3. HasNext 只判断栈是否非空。",
       "en": "1. Constructor pushes the root left spine.\n2. Next pops the top value, then pushes the left spine of its right subtree.\n3. HasNext tests whether the stack is nonempty."
     },
     "cost": {
@@ -4561,7 +4561,7 @@
   },
   "reveal-cards-in-increasing-order": {
     "solution": {
-      "zh": "1. 拷贝排序牌值，位置队列初始为 0..n-1。\n2. 依次取最小未放牌，将它写到队首位置并弹出该位置。\n3. 若还有位置，把下一队首移到队尾；全部填完返回按原位置排列的答案。",
+      "zh": "1. 拷贝排序牌值，位置队列初始为 0..n-1。\n2. 依次取最小未放牌，将它写到队首位置并弹出这个位置。\n3. 若还有位置，把下一队首移到队尾；全部填完返回按原位置排列的答案。",
       "en": "1. Sort a copy of the values and queue positions 0..n-1.\n2. Put each next sorted card in the front position and remove that position.\n3. Rotate the next position to the back when present, then return the filled original-position array."
     },
     "cost": {

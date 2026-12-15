@@ -33,12 +33,12 @@ fn icon(name: IconName) -> Icon {
 }
 
 const SECTIONS: [(&str, &str); 6] = [
-    ("从大类方法到本题", "Applying the general method"),
-    ("为什么这样做是对的", "Why this is correct"),
-    ("用一个例子走一遍", "Step-by-step example"),
+    ("从哪儿下手", "Where to start"),
+    ("为什么能这样做", "Why it works"),
+    ("拿例子算一遍", "Walk through an example"),
     ("Go 参考代码", "Go reference code"),
-    ("复杂度与易错点", "Complexity and pitfalls"),
-    ("大类方法与同类练习", "General method and related practice"),
+    ("开销和易错点", "Cost and common mistakes"),
+    ("同类题怎么做", "Related problems"),
 ];
 
 impl Workspace {
@@ -1560,10 +1560,10 @@ impl Workspace {
                 || leetdesk::learning::selected_article(&self.filter).is_some());
         let sections: Vec<_> = if course {
             [
-                "学习目标",
+                "先想一想",
                 "先修知识",
-                "核心概念",
-                "过程推演",
+                "怎么想",
+                "算一遍",
                 "Go 实验",
                 "复杂度与边界",
                 "自己试一试",

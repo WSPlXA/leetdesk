@@ -6,11 +6,11 @@
       "en": "Pointers and windows"
     },
     "overview": {
-      "zh": "当答案和有序位置、连续区间或相对速度有关时，先考虑用少量指针维护一段状态。双指针是在证明某些位置不可能成为答案后移动边界；窗口是在边界移动时增量更新统计量。两者都需要解释为什么可以丢弃已经扫过的候选。",
+      "zh": "两个下标常常比两个循环够用，但先得说清为什么能动它们。在有序数组里找配对，动一头是在扔掉一批候选；找一段连续范围时，动一头是在增减窗口里的内容。形式相像，理由不一样。",
       "en": "Use pointers when order, contiguous ranges, or relative progress constrain the answer. A pointer move must eliminate candidates for a reason; a window updates a range summary incrementally. Explain why discarded candidates cannot improve the answer before implementing the loop."
     },
     "approach": {
-      "zh": "先问区间是否必须连续，再问能否在扩张或收缩后恢复一个明确条件。左右夹逼依赖排序或局部上界；快慢指针维护已处理前缀；可变窗口必须说明移动左端是否能恢复合法性。每轮写清指针代表的区间，建议统一为左闭右开。",
+      "zh": "先看题目要不要一段连续的输入。夹逼得拿排序或上界说明哪一头该丢；读写指针要说清哪些位置已经处理好；可变窗口得确认左端移动后，条件能重新满足。把区间是闭是开选好，不要中途变。",
       "en": "First distinguish a contiguous range from an arbitrary subsequence. Opposing pointers need ordering or an upper bound; read/write pointers maintain a processed prefix. For a variable window, prove that moving the left boundary can restore validity. Choose one interval convention, such as [left, right), and keep it throughout."
     },
     "pitfalls": {
@@ -152,11 +152,11 @@
       "en": "Hashing and prefix summaries"
     },
     "overview": {
-      "zh": "这一类把“之前出现过什么”转成可查询的索引。哈希适合保存位置、次数或结构化键；前缀统计把区间查询改写成两个前缀的关系。核心是先写出目标等式，再决定索引中保存哪一种信息。",
+      "zh": "如果每扫到一个元素就想回头找“之前有没有见过”，先考虑用表把历史存下来。存什么要看你问的是位置、次数，还是等价关系。区间和则先想一想，两个前缀相减能不能直接得到这段。",
       "en": "Build an index of useful history: positions, counts, or normalized keys. Prefix summaries express range queries through relationships between two prefixes. Derive the required equality first, then choose what each key must store."
     },
     "approach": {
-      "zh": "配对问题查询补数；计数问题累加历史频次；分组问题为等价元素构造同一个规范键。前缀和满足区间和等于两个前缀之差，但前缀积不能直接照搬减法。按题意决定先查询还是先写入当前元素。",
+      "zh": "找配对就查差多少；数方案就记出现几次；做异位词分组就让等价的词有同一个键。前缀和可以相减，不代表前缀积也能这么做。最后确认是先查还是先把当前值放进表里。",
       "en": "Query a complement for pairs, aggregate previous frequencies for counting, and normalize equivalent items for grouping. Range sums use prefix differences; prefix products do not support subtraction. Decide whether to query before inserting the current item."
     },
     "pitfalls": {
@@ -358,11 +358,11 @@
       "en": "Linked-list rewiring"
     },
     "overview": {
-      "zh": "链表题的主要难点是修改连接时仍能找到未处理部分。先画清节点的所有权和连接方向，再考虑遍历。把空链表、首节点变化与普通节点变化统一起来，往往比增加分支更可靠。",
+      "zh": "做链表题时，把箭头画出来往往比盯代码快。反转一段链，第一件事不是改 next，而是记住改完以后还要从哪里继续往后走。",
       "en": "Rewiring must preserve access to the unprocessed part of a list. Draw ownership and link direction before coding. Treat head changes through a sentinel when possible instead of proliferating special cases."
     },
     "approach": {
-      "zh": "反转时保存 next 再改边；删除时寻找待删节点的前驱；合并时维护结果尾指针。快慢指针的速度差可定位中点或环，指针换头可对齐不同长度的链表。比较结构时区分节点身份与节点值。",
+      "zh": "每次移动前，标出上一节点、当前节点和还没处理的后半段。改完一条边就检查头节点还能不能找到，原链后半段有没有被丢掉。必要时加哑节点统一处理头部。",
       "en": "Save next before reversing a link. Deletion needs a predecessor, merging needs an output tail, and relative pointer speed finds a midpoint or cycle. Head switching aligns list lengths. Distinguish node identity from equal values."
     },
     "pitfalls": {
@@ -483,11 +483,11 @@
       "en": "Binary search and monotone boundaries"
     },
     "overview": {
-      "zh": "二分不只是在有序数组中找值，更一般是在真假分界上找位置。每轮必须维护答案仍在搜索区间内，并严格缩小区间。首先证明谓词随位置或候选答案单调，再写更新规则。",
+      "zh": "二分不只能找一个数。只要能把候选分成连续的“不行”和“行”，就能找两者的分界。关键不是算中点，而是哪半边能放心丢。",
       "en": "Binary search locates a monotone boundary, not merely a value in a sorted array. Maintain a search interval containing the answer and shrink it strictly each round. Prove predicate monotonicity before choosing updates."
     },
     "approach": {
-      "zh": "找第一个满足条件的位置时，可以统一求 lower_bound：左侧全部不满足，右侧保留可行候选。旋转数组先识别有序半段；答案二分把候选值交给 check 函数验证，区分最小可行与最大可行。",
+      "zh": "先在纸上标出左右边界都包含什么，再给中点写一句真假判断。遇到等于目标时，是立刻返回，还是继续找更靠左的？这一步由题目决定。",
       "en": "For a first-true search, keep false candidates on the discarded left and feasible candidates in the remaining range. In rotated arrays, identify a sorted half. Answer-space searches use a feasibility check and distinguish first feasible from last feasible."
     },
     "pitfalls": {
@@ -604,11 +604,11 @@
       "en": "Tree recursion and subproblems"
     },
     "overview": {
-      "zh": "树题通常可以从“遍历过程积累信息”和“子树返回摘要”两条路线入手。先给递归函数写一句契约：输入是哪棵子树，返回值代表什么；再决定信息应在进入、处理孩子之间还是退出时更新。",
+      "zh": "递归写树时，先假设孩子能把答案交给你，再问根节点只拿这两个答案要做什么。根要的是高度、是否有效，还是一条接得上的路径？返回值不同，遍历看起来也会不同。",
       "en": "Choose between accumulating traversal state and returning a subtree summary. Give each recursive function a precise contract: which subtree it receives and what its result means. Place updates before, between, or after child visits accordingly."
     },
     "approach": {
-      "zh": "深度、平衡性和路径贡献常在后序合并；层序问题维护队列；BST 可利用左右子树的全局大小关系。若状态只属于根到当前节点的一条路径，离开该节点时必须恢复。",
+      "zh": "大多数递归先从空节点写起，再看处理根需要等孩子，还是能先做。要维护全树最优值时，特别分开“可以交给父节点接着用的值”和“已经在这里算完的答案”。",
       "en": "Combine depths and path contributions after children return. Use a queue for levels, and global ordering constraints for a BST. Restore any state that belongs only to the current root-to-node path."
     },
     "pitfalls": {
@@ -839,11 +839,11 @@
       "en": "Graphs and state-space search"
     },
     "overview": {
-      "zh": "把位置、配置或任务抽象成状态，允许的操作就是边。开始搜索前先决定结果是可达性、最少步数、合法路径还是依赖顺序；目标不同，已访问标记的寿命和队列策略也不同。图不一定显式给出，网格和单词变换也可以隐式生成邻居。",
+      "zh": "先画点和边。网格里的格子、词表里的单词、某次操作后的局面，都能当作点；但哪一步算一条边，必须按题意讲清楚。",
       "en": "Represent positions, configurations, or tasks as states and allowed moves as edges. Decide whether you need reachability, minimum steps, valid paths, or dependency order. That decision determines visitation scope and frontier policy. Grids and transformations can generate neighbors implicitly."
     },
     "approach": {
-      "zh": "可达性在发现节点时永久标记 visited，避免重复处理；路径枚举的 onPath 只表示当前分支成员，返回时撤销。比如两条分支汇入同一节点，节点计数只需处理它一次，路径枚举却必须分别走完这两条分支。DAG 不需防环标记，但答案仍要复制当前路径。\n\n无权最少步数按层扩展，并在入队时去重。每层开始先固定队长，避免把刚加入的下一层也算进来；多源扩散把所有起点同时置为距离 0。队列中携带距离并不会让普通 BFS 自动支持不同边权。有向环检测可把 active 与 finished 分开：回到 active 是环，finished 则可复用已完成判断。按边组织的任务应使用边标识区分平行边。",
+      "zh": "等代价走一步，用 BFS 一层层扩；只问能不能到或有几个连通块，DFS 就够。边带代价或任务有依赖时，再换相应的算法。判断 visited 该记位置还是完整状态也很关键。",
       "en": "For reachability, mark visited permanently when a vertex is discovered. For path enumeration, onPath describes only the current branch and is undone on return. When two branches converge, counting vertices processes their common suffix once, but enumerating paths must explore it for both branches. A DAG needs no cycle guard, though saved paths still need copying.\n\nFor unweighted distances, mark on enqueue and freeze the queue length before each layer so newly added states belong to the next layer. Seed all sources at distance zero for simultaneous spread. Carrying a distance in the queue does not make ordinary BFS correct for unequal edge weights. Directed-cycle detection distinguishes active from finished vertices: reaching active closes a cycle, while finished results can be reused. Edge-based tasks must preserve parallel-edge identities."
     },
     "pitfalls": {
@@ -1111,11 +1111,11 @@
       "en": "Backtracking and constraints"
     },
     "overview": {
-      "zh": "当需要列出所有合法构造，且一个部分答案能够逐步扩展时，用回溯遍历选择树。它的价值是把状态、选择、终止和剪枝分开，而不是把多个循环机械地改成递归。应先写出无剪枝的完整搜索，再证明可以安全跳过哪些分支。",
+      "zh": "把选择画成一棵树。回溯每走下一层，多敲定一件事；退回上一层，就要撤回这层写进共享状态的改动。",
       "en": "Backtracking explores a choice tree when partial answers can be extended into complete constructions. Separate state, choices, termination, and pruning. Establish a complete search before proving that particular branches can be skipped."
     },
     "approach": {
-      "zh": "写出当前路径的含义，选择一个候选，更新约束，搜索后恢复状态。组合通过起始下标避免顺序重复；排列关心顺序，因此使用 used 标记。剪枝必须保证被排除的分支不可能产生新答案。",
+      "zh": "先定什么时候记录答案，再列这一层能选什么。要剪枝时先给理由：是这条路已经不合法，还是它即使继续走也不可能更好？去重通常发生在同一层，不是把同值元素从整棵树禁掉。",
       "en": "Define the current path, apply a choice and its constraints, recurse, then undo it. Combinations advance a start index; permutations track used positions. A pruning rule must preserve every distinct valid answer."
     },
     "pitfalls": {
@@ -1226,11 +1226,11 @@
       "en": "Dynamic programming"
     },
     "overview": {
-      "zh": "当多个搜索分支重复求解同一子问题时，考虑用状态表或记忆化缓存结果。先给状态一个完整的语义：包含哪些已经做出的决策、还剩什么限制、结果是最值还是计数。不能只因为题目问“最优”就直接套某个公式。",
+      "zh": "动态规划最值钱的一句话是“dp 这一格表示什么”。别急着把二维表画满；先挑一个小输入，找出几格能依赖哪些已知结果。",
       "en": "Use a state table or memoization when branches revisit the same subproblem. Define exactly which decisions and constraints the state captures, and whether it stores a count, feasibility, or an optimum. An optimization objective alone does not determine the recurrence."
     },
     "approach": {
-      "zh": "从最后一步或第一步选择推导转移，列出基础状态，再按依赖顺序计算。写清不可达状态，最后确认返回的是哪个状态。压缩维度前先写完整表；循环方向必须保持上一层与本层数据的区别。",
+      "zh": "把初始值、转移方向和最后要取的那一格写清。转移如果会读上一行，压缩后就检查有没有提前覆盖它。题目若问方案数，不能只给能不能做到。",
       "en": "Derive transitions from a final or initial choice, seed base states, and compute in dependency order. Represent unreachable states explicitly. Write the full table before compressing dimensions; loop direction determines which layer a read belongs to."
     },
     "pitfalls": {
@@ -1478,11 +1478,11 @@
       "en": "Stacks, monotone structures, and heaps"
     },
     "overview": {
-      "zh": "这些结构保存尚未完成的候选。普通栈处理嵌套和后进先出；单调栈保存仍有机会影响答案的元素；堆维护当前最优候选，但不提供整个集合的有序遍历。先确定每个元素何时失效或被结算。",
+      "zh": "想看最近还没配上的东西，用栈；想随时取出最小或最大的一项，用堆。单调栈又多一层约定：栈里的东西还在等一个能让它出栈的元素。",
       "en": "These structures retain unfinished candidates. A stack handles nesting, a monotone stack keeps elements that can still affect answers, and a heap selects the best current candidate without sorting the whole set. Define when each candidate expires or is finalized."
     },
     "approach": {
-      "zh": "遇到新元素时，先判断它能否结算栈顶。滑动窗口的单调队列还需要按下标删除过期元素。堆问题先明确要取最小还是最大，再用数据流变化更新候选；中位数通常维护大小平衡的两个堆。",
+      "zh": "写单调结构时，先补完“什么时候把谁弹出去”。写堆时，则先确定它负责保留哪些候选。两者都不要只凭循环嵌套的层数猜复杂度，要数每项总共进出几次。",
       "en": "A new value may finalize stack-top candidates. A sliding monotone deque also removes expired indices. Choose min-heap versus max-heap from the required operation. Median maintenance usually balances two heaps."
     },
     "pitfalls": {
@@ -1676,11 +1676,11 @@
       "en": "Greedy choices and coverage"
     },
     "overview": {
-      "zh": "贪心每一步只保留一个局部选择，因此必须说明其他选择为什么不更好。常见证明包括交换论证、最远覆盖边界和排序后的支配关系。若一个当前较差的选择未来可能变好，就需要更多状态，可能应改用动态规划。",
+      "zh": "贪心不是一直选眼前最顺手的。选完一项以后，剩下的题还能照原来的规则继续做，才值得相信这个选择。",
       "en": "A greedy algorithm commits to one local choice, so explain why alternatives cannot improve the future. Common proofs use exchanges, coverage frontiers, or dominance after sorting. If a currently weaker choice can later become better, retain more state instead."
     },
     "approach": {
-      "zh": "区间题先选择合适的排序键，再维护当前覆盖或允许的结束位置。跳跃问题跟踪当前可达边界和下一轮最远边界。处理完每个元素后，写一句话描述已确定的部分，作为循环不变量。",
+      "zh": "先用小例子试着反驳你的规则。证明时可以问：把另一个最优答案的第一步换成这一步，会不会变坏？处理区间时，先确认端点碰到算不算重叠。",
       "en": "For intervals, choose a sorting key and maintain coverage or a permissible finish. Jump problems track current reach and the next frontier. Describe the finalized portion after every item as a loop invariant."
     },
     "pitfalls": {
@@ -1847,11 +1847,11 @@
       "en": "Arrays and in-place transforms"
     },
     "overview": {
-      "zh": "这类题通常没有复杂的数据结构，难点是索引与写入顺序。把已经完成、尚未处理和临时保存的区域画出来，再选择交换、循环置换或额外标记。允许修改输入与否，会直接影响可用方案。",
+      "zh": "原地修改时，最该盯的不是新值写对没，而是你准备覆盖的那格后面还要不要读。数组往后搬、矩阵标记与旋转，都绕不开这一问。",
       "en": "These problems emphasize indexing and write order. Identify finalized, unknown, and temporarily saved regions before choosing swaps, cycles, or markers. Whether input mutation is permitted determines which methods are available."
     },
     "approach": {
-      "zh": "值落在有限下标范围时，可以让值回到对应位置；旋转通过逆序或循环置换完成；矩阵扫描维护边界或坐标映射。每次写入前确认旧值是否仍被后续步骤需要。",
+      "zh": "从一组小下标开始，记一遍读写顺序。能从末尾写就看看这样是否避开未读数据；需要借第一行或第一列当标记时，先把它们自己原来的状态记下来。",
       "en": "Bounded integer values may be placed at matching indices. Rotations use reversal or permutation cycles; matrix operations use shrinking boundaries or coordinate mappings. Preserve any old value still needed by later work."
     },
     "pitfalls": {
@@ -2160,11 +2160,11 @@
       "en": "Indexed structures and API invariants"
     },
     "overview": {
-      "zh": "设计题要求每个公开操作结束后，结构的不变量仍然成立。不要只验证一条调用路径，要覆盖更新已有键、删除头尾、空结构和容量边界。先列出每个操作的目标复杂度，再决定需要哪些索引协作。",
+      "zh": "设计题不要只演示一串刚好顺利的调用。更新已有键、删掉最后一个元素、容量用完，这几步常常才会露出两个索引没一起更新的问题。",
       "en": "A design problem must preserve invariants after every public operation. Cover existing-key updates, head/tail deletion, empty structures, and capacity limits. Start from the required operation costs, then choose cooperating indices."
     },
     "approach": {
-      "zh": "前缀检索使用按字符分支的路径；LRU 结合哈希定位与双向链表调整顺序；最小栈维护与主栈同步的最值摘要。将重连和插入等易错动作封装，集中维护不变量。",
+      "zh": "为每个公开操作定好要保住什么：哈希能找到键、链表顺序正确、查询只返回符合接口的内容。把指针重连或索引增删集中写，免得漏掉某一边。",
       "en": "A trie follows character branches; LRU combines hash lookup with list order; a minimum stack synchronizes a value summary with its main stack. Encapsulate link edits and updates so invariants are maintained in one place."
     },
     "pitfalls": {
