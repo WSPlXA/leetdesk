@@ -40,7 +40,7 @@ jobs:
   java-language-server:
     name: JDT LS integration
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -55,7 +55,17 @@ jobs:
         run: |
           $env:LEETDESK_JDTLS_HOME = Join-Path $PWD 'tools\jdtls'
           cargo test --locked --no-default-features --test java_integration -- --ignored --test-threads=1
-      - name: Check Windows desktop build and updater
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: Install gopls for Windows desktop tests
+        shell: bash
         run: |
-          cargo check --locked --bin leetdesk
-          cargo test --locked --no-default-features --lib update::tests
+          set -euo pipefail
+          go install golang.org/x/tools/gopls@v0.25.0
+          gopls version
+      - name: Test Windows desktop
+        run: cargo test --locked --features design-review --bin leetdesk
+      - name: Test Windows updater
+        run: cargo test --locked --no-default-features --lib update::tests
