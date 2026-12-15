@@ -33,11 +33,16 @@ jobs:
           [xml]$manifest = Get-Content msix-inspection/AppxManifest.xml
           if ($manifest.Package.Identity.Name -ne 'LeetDesk.DevTest') { throw 'Unexpected test identity' }
           if (!(Test-Path msix-inspection/leetdesk.exe)) { throw 'Application binary is missing' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LeetDesk-CI-Test-unsigned-msix
+          path: LeetDesk-CI-Test-x64.msix
+          if-no-files-found: error
       - name: Install and remove a test-signed copy on this runner
-        shell: pwsh
+        shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'
-          $PSNativeCommandUseErrorActionPreference = $true
+          Import-Module Appx -ErrorAction Stop
           $sdkRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
           $signTool = Get-ChildItem "$sdkRoot\*\x64\signtool.exe" | Sort-Object { [version]($_.Directory.Parent.Name) } -Descending | Select-Object -First 1
           if (-not $signTool) { throw 'Windows SDK SignTool was not found' }
@@ -47,18 +52,18 @@ jobs:
             Export-Certificate -Cert $cert -FilePath ci-test.cer | Out-Null
             Import-Certificate -FilePath ci-test.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
             & $signTool.FullName sign /fd SHA256 /sha1 $cert.Thumbprint TestInstall.msix
+            if ($LASTEXITCODE -ne 0) { throw 'SignTool failed' }
             Add-AppxPackage -Path (Resolve-Path TestInstall.msix).Path
             $package = Get-AppxPackage -Name LeetDesk.DevTest
             if (!$package -or !(Test-Path (Join-Path $package.InstallLocation leetdesk.exe))) {
               throw 'Test package was not installed'
             }
           } finally {
-            Get-AppxPackage -Name LeetDesk.DevTest | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName }
+            try {
+              Get-AppxPackage -Name LeetDesk.DevTest | ForEach-Object { Remove-AppxPackage -Package $_.PackageFullName }
+              if (Get-AppxPackage -Name LeetDesk.DevTest) { throw 'Test package was not removed' }
+            } finally {
             Remove-Item "Cert:\LocalMachine\TrustedPeople\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
             Remove-Item "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+            }
           }
-      - uses: actions/upload-artifact@v4
-        with:
-          name: LeetDesk-CI-Test-unsigned-msix
-          path: LeetDesk-CI-Test-x64.msix
-          if-no-files-found: error
