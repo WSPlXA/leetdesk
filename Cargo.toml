@@ -49,9 +49,6 @@ gpui-base = { path = "vendor/gpui-base" }
 [target.'cfg(windows)'.build-dependencies]
 embed-resource = "=3.0.12"
 
-[dev-dependencies]
-gpui-kit = { version = "=0.7.3", features = ["test-support"] }
-
 [profile.dev]
 debug = 0
 

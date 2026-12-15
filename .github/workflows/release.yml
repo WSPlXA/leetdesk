@@ -72,7 +72,7 @@ jobs:
       - name: Test Windows desktop
         if: runner.os == 'Windows'
         shell: bash
-        run: cargo +stable-${{ matrix.target }} test --locked --bin leetdesk --target ${{ matrix.target }}
+        run: cargo +stable-${{ matrix.target }} test --locked --features design-review --bin leetdesk --target ${{ matrix.target }}
 
       - name: Package Windows
         if: runner.os == 'Windows'

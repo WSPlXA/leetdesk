@@ -1,0 +1,55 @@
+name: Regression checks
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    name: Core, server and local runners
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.x'
+          cache: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify the installed tools
+        run: |
+          go version
+          javac -version
+      - name: Core and server tests
+        run: cargo test --locked --no-default-features --features server --lib --bin leetdesk-server
+      - name: Java runner regression
+        run: cargo test --locked --no-default-features --lib java_runner_round_trips_all_json_control_characters -- --ignored
+      - name: Go runner integration
+        run: cargo test --locked --no-default-features --test go_integration go_runner_ -- --ignored --test-threads=1
+
+  java-language-server:
+    name: JDT LS integration
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install JDT LS
+        shell: pwsh
+        run: ./scripts/install-java-lsp.ps1
+      - name: Verify diagnostics and editor services
+        shell: pwsh
+        run: |
+          $env:LEETDESK_JDTLS_HOME = Join-Path $PWD 'tools\jdtls'
+          cargo test --locked --no-default-features --test java_integration -- --ignored --test-threads=1

@@ -192,7 +192,7 @@ cargo build --profile desktop --locked --features design-review --bin leetdesk
 ./scripts/capture_design.ps1
 ```
 
-输出米色学习页、1120 px 窄窗口、白色英文学习页、深色英文编码页到 `design/`。参考图与实际画面的比较记录见 [design-qa.md](design-qa.md)。`design-review` 仅用于开发检查，普通构建不需要该功能。
+输出米色学习页、1120 px 窄窗口、白色英文学习页、深色英文编码页到 `design/`。参考图与实际画面的比较记录见 [design-qa.md](design-qa.md)。`design-review` 仅用于开发检查，普通构建不需要该功能。 核心和服务端回归可运行 `cargo test --locked --no-default-features --features server --lib --bin leetdesk-server`；桌面和登录界面的 GPUI 回归请运行 `cargo test --locked --features design-review --bin leetdesk`。
 
 **macOS：**
 

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
     fs::{self, File, OpenOptions},
-    io::{Read, Write},
+    io::{ErrorKind, Read, Write},
     path::{Component, Path, PathBuf},
     sync::OnceLock,
 };
@@ -199,10 +199,7 @@ fn add_document(
         if metadata.len() > MAX_FILE_BYTES {
             bail!("图片太大：{}", image.display());
         }
-        let name = image
-            .file_name()
-            .context("图片文件名无效")?
-            .to_string_lossy();
+        let name = image.file_name().context("文件名无效")?.to_string_lossy();
         let safe_name: String = name
             .chars()
             .map(|ch| {
@@ -348,8 +345,23 @@ pub fn import(store: &Store, source: &Path) -> Result<ImportSummary> {
     }) {
         bail!("笔记包中没有 Markdown 文档");
     }
+    // Fail before writing any part of the bundle if a personal note cannot be read.
+    let mut existing_personal = BTreeMap::new();
     for (name, bytes) in &files {
-        checked_destination(&store.root, name)?;
+        let destination = checked_destination(&store.root, name)?;
+        if let Some(EntryKind::Personal(id)) = entry_kind(name) {
+            match fs::read_to_string(&destination) {
+                Ok(content) => {
+                    existing_personal.insert(id, content);
+                }
+                Err(error) if error.kind() == ErrorKind::NotFound => {}
+                Err(error) => {
+                    return Err(error).with_context(|| {
+                        format!("无法读取已有笔记，导入已取消：{}", destination.display())
+                    });
+                }
+            }
+        }
         if !matches!(entry_kind(name), Some(EntryKind::Asset(_))) {
             std::str::from_utf8(bytes).with_context(|| format!("笔记不是 UTF-8：{name}"))?;
         }
@@ -397,7 +409,7 @@ pub fn import(store: &Store, source: &Path) -> Result<ImportSummary> {
                     name.rsplit_once('/').unwrap().0,
                     &asset_replacements,
                 );
-                let existing = fs::read_to_string(&target).unwrap_or_default();
+                let existing = existing_personal.remove(&id).unwrap_or_default();
                 if existing.is_empty() {
                     atomic_write(&target, incoming.as_bytes())?;
                     summary.personal += 1;
@@ -425,9 +437,7 @@ pub fn import(store: &Store, source: &Path) -> Result<ImportSummary> {
                 )
                 .into_bytes();
                 if target.exists() && fs::read(&target)? != bytes {
-                    let stem = target.file_stem().unwrap().to_string_lossy();
-                    let extension = target.extension().unwrap().to_string_lossy();
-                    target = next_import_name(&dir, &format!("{stem}-imported"), &extension);
+                    target = matching_or_next_import_name(&target, &bytes)?;
                 }
                 if !target.exists() {
                     atomic_write(&target, &bytes)?;
@@ -447,10 +457,7 @@ pub fn import(store: &Store, source: &Path) -> Result<ImportSummary> {
 }
 
 fn matching_or_next_import_name(target: &Path, incoming: &[u8]) -> Result<PathBuf> {
-    let stem = target
-        .file_stem()
-        .context("图片文件名无效")?
-        .to_string_lossy();
+    let stem = target.file_stem().context("文件名无效")?.to_string_lossy();
     let extension = target.extension().map(|value| value.to_string_lossy());
     for number in 1.. {
         let name = match &extension {
@@ -643,5 +650,48 @@ mod tests {
         let target = Store::open(temp.path().join("target")).unwrap();
         assert!(import(&target, &bundle).is_err());
         assert!(!target.root.join("bad.md").exists());
+    }
+}
+
+#[cfg(test)]
+mod independent_review {
+    use super::*;
+
+    #[test]
+    fn reimporting_conflicting_explanation_should_not_create_another_copy() {
+        let t = tempfile::tempdir().unwrap();
+        let a = Store::open(t.path().join("a")).unwrap();
+        let b = Store::open(t.path().join("b")).unwrap();
+        for (s, markdown) in [(&a, "# Version A"), (&b, "# Version B")] {
+            let d = s.root.join("notes/1");
+            fs::create_dir_all(&d).unwrap();
+            fs::write(d.join("method.md"), markdown).unwrap();
+        }
+        let bundle = t.path().join("export.zip");
+        export(&a, &bundle).unwrap();
+        assert_eq!(import(&b, &bundle).unwrap().explanations, 1);
+        assert_eq!(import(&b, &bundle).unwrap().explanations, 0);
+    }
+}
+
+#[cfg(test)]
+mod independent_review_data {
+    use super::*;
+
+    #[test]
+    fn undecodable_existing_note_should_not_be_overwritten() {
+        let t = tempfile::tempdir().unwrap();
+        let a = Store::open(t.path().join("a")).unwrap();
+        let b = Store::open(t.path().join("b")).unwrap();
+        fs::create_dir_all(a.workspace(1)).unwrap();
+        fs::create_dir_all(b.workspace(1)).unwrap();
+        fs::write(a.workspace(1).join("notes.md"), "# New").unwrap();
+        let original = [0xff, 0xfe, b'A', 0x00];
+        let target = b.workspace(1).join("notes.md");
+        fs::write(&target, original).unwrap();
+        let bundle = t.path().join("export.zip");
+        export(&a, &bundle).unwrap();
+        assert!(import(&b, &bundle).is_err());
+        assert_eq!(fs::read(&target).unwrap(), original);
     }
 }

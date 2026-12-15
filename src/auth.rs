@@ -1381,7 +1381,7 @@ pub fn launch(store: Store, probe: bool, plan_probe: bool) -> Result<()> {
     Ok(())
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "design-review"))]
 mod tests {
     use gpui_kit::AppContext;
     use gpui_kit::test::TestWindowExt;
