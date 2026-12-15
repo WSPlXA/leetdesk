@@ -25,6 +25,13 @@ fn main() {
 }
 
 fn run() -> Result<()> {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    {
+        let mut raw_args = std::env::args_os().skip(1);
+        if raw_args.next().as_deref() == Some(std::ffi::OsStr::new("--apply-portable-update")) {
+            return leetdesk::update::apply(raw_args);
+        }
+    }
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--help" || arg == "-h") {
         println!(

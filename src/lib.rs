@@ -14,4 +14,6 @@ pub mod snippets;
 pub mod store;
 pub mod sync;
 pub mod topics;
+#[cfg(any(test, all(windows, target_arch = "x86_64", feature = "desktop")))]
+pub mod update;
 pub mod vault;

@@ -352,6 +352,10 @@ pub struct Workspace {
     editor_fonts: Vec<String>,
     settings_preview: Entity<EditorState>,
     settings_open: bool,
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    update_busy: bool,
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    update_status: Option<String>,
     settings_focus: gpui_kit::FocusHandle,
     window_handle: AnyWindowHandle,
     progress: Progress,
@@ -631,6 +635,10 @@ impl Workspace {
             editor_fonts,
             settings_preview,
             settings_open: false,
+            #[cfg(all(windows, target_arch = "x86_64"))]
+            update_busy: false,
+            #[cfg(all(windows, target_arch = "x86_64"))]
+            update_status: None,
             settings_focus: cx.focus_handle(),
             owns_window_chrome: true,
             window_handle: window.window_handle(),
@@ -2866,7 +2874,133 @@ impl Workspace {
             })
     }
 
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    fn version_settings(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        use leetdesk::i18n::UiLanguage;
+        let english = ui::language(cx) == UiLanguage::English;
+        let label = |zh: &str, en: &str| {
+            if english {
+                en.to_owned()
+            } else {
+                zh.to_owned()
+            }
+        };
+        let portable = leetdesk::update::is_portable();
+        let (title, detail) = if portable {
+            let button = if self.update_busy {
+                label("处理中…", "Working…")
+            } else {
+                label("一键升级", "Update LeetDesk")
+            };
+            (button, self.update_status.clone().unwrap_or_else(|| label(
+                "按钮会检查官方 GitHub 正式版；有新版本就保存笔记和草稿，再升级重启。",
+                "Checks the official GitHub release. When an update is available, saves your work, installs it, and restarts.",
+            )))
+        } else {
+            (
+                label("在 Microsoft Store 更新", "Update in Microsoft Store"),
+                label(
+                    "商店版由 Microsoft Store 更新。",
+                    "Microsoft Store manages updates for this edition.",
+                ),
+            )
+        };
+        div()
+            .mt_4()
+            .child(div().text_sm().child(format!(
+                "{} v{}",
+                label("应用版本", "App version"),
+                env!("CARGO_PKG_VERSION")
+            )))
+            .child(
+                Button::new("desktop-update")
+                    .small()
+                    .ghost()
+                    .label(title)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        if !portable {
+                            cx.open_url("ms-windows-store://downloadsandupdates");
+                        } else {
+                            this.desktop_update(cx);
+                        }
+                    })),
+            )
+            .child(
+                div()
+                    .text_xs()
+                    .text_color(theme::color(MUTED, cx))
+                    .child(detail),
+            )
+            .into_any_element()
+    }
+
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    fn desktop_update(&mut self, cx: &mut Context<Self>) {
+        use leetdesk::{i18n::UiLanguage, update};
+        if self.update_busy {
+            return;
+        }
+        let english = ui::language(cx) == UiLanguage::English;
+        let label = move |zh: &str, en: &str| {
+            if english {
+                en.to_owned()
+            } else {
+                zh.to_owned()
+            }
+        };
+        self.update_busy = true;
+        self.update_status = Some(label(
+            "正在检查并下载更新…",
+            "Checking for and downloading updates…",
+        ));
+        let task = cx
+            .background_executor()
+            .spawn(async move { update::check()?.map(update::stage).transpose() });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            _ = this.update(cx, |this, cx| {
+                this.update_busy = false;
+                let result = result.and_then(|staged| {
+                    if let Some(staged) = staged {
+                        this.flush(cx)
+                            .map_err(|e| e.context("saving notes and drafts"))?;
+                        update::launch(staged, &this.store.root)?;
+                        Ok(true)
+                    } else {
+                        Ok(false)
+                    }
+                });
+                match result {
+                    Ok(true) => cx.quit(),
+                    Ok(false) => {
+                        this.update_status = Some(label(
+                            "你已使用最新正式版。",
+                            "You are using the latest stable release.",
+                        ));
+                        cx.notify();
+                    }
+                    Err(error) => {
+                        this.update_status = Some(format!(
+                            "{}: {error:#}",
+                            label(
+                                "未更新，当前版本未更改",
+                                "Update did not start; current version unchanged"
+                            )
+                        ));
+                        cx.notify();
+                    }
+                }
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
     fn settings_panel(&self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        #[cfg(all(windows, target_arch = "x86_64"))]
+        let version_settings = Some(self.version_settings(cx));
+        #[cfg(not(all(windows, target_arch = "x86_64")))]
+        let version_settings: Option<gpui_kit::AnyElement> = None;
         div()
             .id("settings-panel")
             .track_focus(&self.settings_focus)
@@ -2924,6 +3058,7 @@ impl Workspace {
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(ui::text("设置", cx)),
                     )
+                    .children(version_settings)
                     .child(self.language_settings(cx))
                     .child(
                         div()
