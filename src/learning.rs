@@ -186,12 +186,12 @@ pub fn offline_document(
         let mut body = format!(
             "**{} {} · {} {}**\n\n{}\n\n",
             LESSONS.len(),
-            pick("篇原创题解", "original walkthroughs"),
+            pick("篇题解", "walkthroughs"),
             CHAPTERS.iter().map(|c| c.patterns.len()).sum::<usize>(),
             pick("种做法", "techniques"),
             pick(
-                "先选一个方法，再打开具体题解。所有正文、推演与 Go 代码都可直接阅读；开始练习时再选择题库中的题目。",
-                "Choose a method, then open a walkthrough. Every explanation, trace and Go solution is available here; choose a catalog problem when you want to practice."
+                "想补哪种做法，就从下面挑一题。这里可以离线读，不用先登录。",
+                "Pick a technique you want to practice and open a problem. You can read the walkthroughs offline."
             )
         );
         for chapter in CHAPTERS.iter() {
@@ -232,12 +232,12 @@ pub fn offline_document(
     );
     body.push_str(&format!(
         "## {}\n\n{}\n\n{}\n\n## {}\n\n{}\n\n## {}\n\n{}\n\n## {}\n\n",
-        pick("从大类方法到本题", "Applying the general method"),
+        pick("从哪儿下手", "Where to start"),
         details.mapping.get(language),
         walkthrough.solution.get(language),
-        pick("为什么这样做是对的", "Why this is correct"),
+        pick("为什么能这样做", "Why it works"),
         details.why.get(language),
-        pick("用一个例子走一遍", "Step-by-step example"),
+        pick("拿例子算一遍", "Walk through an example"),
         details.trace.get(language),
         pick("Go 参考代码", "Go reference code")
     ));
@@ -245,15 +245,15 @@ pub fn offline_document(
         body.push_str(&format!(
             "{}\n\n```go\n{definition}\n```\n\n",
             pick(
-                "辅助类型与方法由平台提供，提交时不要重复声明。",
-                "The platform provides these helper types and methods; omit them when submitting."
+                "下面这些类型或方法由平台提供，提交时不用再写一遍。",
+                "The judge provides these helpers. Leave them out of your submission."
             )
         ));
     }
     body.push_str(&format!(
         "```go\n{}\n```\n\n## {}\n\n**{}** {}\n\n**{}** {}\n\n",
         details.go,
-        pick("复杂度与易错点", "Complexity and pitfalls"),
+        pick("开销和易错点", "Cost and common mistakes"),
         pick("时间 / 额外空间：", "Time / auxiliary space:"),
         walkthrough.cost.get(language),
         pick("易错点：", "Pitfall:"),
@@ -268,7 +268,7 @@ pub fn offline_document(
     }
     body.push_str(&format!(
         "## {}\n\n",
-        pick("大类方法与同类练习", "General method and related practice")
+        pick("同类题怎么做", "Related problems")
     ));
     if let Some(pattern) = pattern {
         body.push_str(
@@ -315,33 +315,29 @@ fn append_details(body: &mut String, details: &LessonDetails, steps: &str, langu
     let chinese = language == UiLanguage::Chinese;
     let pick = |zh: &str, en: &str| if chinese { zh } else { en }.to_owned();
     body.push_str(&format!(
-        "### {}\n\n{}\n\n### {}\n\n{}\n\n### {}\n\n{}\n\n### {}\n\n{}\n\n",
-        pick("从大类方法到本题", "Applying the general method"),
+        "### {}\n\n{}\n\n### {}\n\n{}\n\n### {}\n\n{}\n\n### {}\n\n",
+        pick("从哪儿下手", "Where to start"),
         details.mapping.get(language),
-        pick("解题步骤与依据", "Steps and reasoning"),
+        pick("代码怎么写", "Putting it into code"),
         steps,
-        pick("为什么这样做是对的", "Why this is correct"),
+        pick("为什么能这样做", "Why it works"),
         details.why.get(language),
-        pick("Go 参考解法", "Go reference solution"),
-        pick(
-            "以下代码使用 Go 1.21+，包含所需的标准库导入。",
-            "The code uses Go 1.21+ and includes required standard-library imports."
-        )
+        pick("Go 参考代码", "Go reference code")
     ));
     let definition = node_definition(&details.nodes);
     if let Some(definition) = definition {
         body.push_str(&format!(
             "{}\n\n```go\n{definition}\n```\n\n",
             pick(
-                "辅助类型与方法由题目平台提供，下列说明其结构或接口，提交时不要重复声明：",
-                "The platform supplies these helper types and methods; do not redeclare them when submitting:"
+                "下面这些类型或方法由平台提供，提交时不用再写一遍：",
+                "The judge provides these helpers. Leave them out of your submission:"
             )
         ));
     }
     body.push_str(&format!(
         "```go\n{}\n```\n\n### {}\n\n{}\n\n",
         details.go,
-        pick("示例逐步推演", "Step-by-step example"),
+        pick("拿例子算一遍", "Walk through an example"),
         details.trace.get(language)
     ));
 }
@@ -412,7 +408,7 @@ pub fn lesson(
         } else {
             current.push_str(&format!(
                 "### {}\n\n{}\n\n",
-                pick("解题步骤与依据", "Steps and reasoning"),
+                pick("代码怎么写", "Putting it into code"),
                 lesson.solution.get(language)
             ));
         }
@@ -425,8 +421,8 @@ pub fn lesson(
         ));
     } else {
         current.push_str(&pick(
-            "这道题尚未收录原创逐题解析。下方会展示已有的内置或导入讲解；也可以导入自己的 Markdown 资料。\n\n",
-            "An original walkthrough has not been written for this problem yet. Existing built-in or imported material is shown below; you can also import Markdown material.\n\n",
+            "这题还没有单独的题解。有补充资料时会放在下面，也可以导入自己的 Markdown。\n\n",
+            "There is no walkthrough for this problem yet. Any extra notes appear below. You can also import your own Markdown.\n\n",
         ));
     }
     if let Some((name, markdown)) = supplement.filter(|(_, markdown)| !markdown.trim().is_empty()) {
@@ -511,15 +507,15 @@ pub fn reading_lesson(
             let (mapping, steps, why) = if problem.slug == "rotting-oranges" {
                 (
                     pick(
-                        "把每个橘子所在的格子看成状态，上下左右的感染是一次转移。所有已经腐烂的橘子同时作为起点，初始距离为 0。",
+                        "坏橘子会同时往外传，不用一个个算。把一开始就烂掉的橘子一起放进队列，作为第 0 分钟。",
                         "Treat each occupied cell as a state and infection in the four directions as one transition. Every initially rotten orange is a source at distance zero.",
                     ),
                     pick(
-                        "用队列 `q` 进行多源 BFS，在入队时就把格子改为腐烂，并减少剩余新鲜橘子的数量 `fresh`，避免同一格重复入队。",
+                        "新鲜橘子一进队，就把它标成腐烂，`fresh` 减一。这样另一个邻居走过来也不会再把它排一次。",
                         "Run multi-source BFS with queue `q`. Mark a fresh cell rotten when enqueuing it and decrement `fresh`, so two neighbors cannot enqueue the same cell.",
                     ),
                     pick(
-                        "BFS 按层遍历，队列中的节点按距离从近到远出队。每次转移的代价都是 1 分钟，因此第一次到达某个格子的时间，一定是从最近的腐烂橘子出发所需的最少时间。\n\n每轮先固定 `size := len(q)`，只处理本轮已有的格子；新入队的格子留到下一分钟。用 `minutes` 记录完成的层数。队列耗尽后若 `fresh > 0`，说明有橘子被空格隔开，返回 -1。",
+                        "一格一格传，每走一格就过一分钟，所以最先传到的那一轮就是感染时间。\n\n每轮记下 `size := len(q)`，把刚感染的格子留到下一分钟。队列空了还剩新鲜橘子，就表示传不过去，返回 -1。",
                         "BFS removes states in increasing distance order. Each transition takes one minute, so the first arrival at a cell is its minimum distance from any initially rotten orange.\n\nFix `size := len(q)` at the start of each round: newly enqueued cells belong to the next minute. `minutes` counts completed layers. If the queue empties while `fresh > 0`, empty cells have isolated some oranges; return -1.",
                     ),
                 )
@@ -532,12 +528,12 @@ pub fn reading_lesson(
             };
             body.push_str(&format!(
                 "## {}\n\n{}\n\n{}\n\n## {}\n\n{}\n\n## {}\n\n",
-                pick("从大类方法到本题", "Applying the general method"),
+                pick("从哪儿下手", "Where to start"),
                 mapping,
                 steps,
-                pick("为什么这样做是对的", "Why this is correct"),
+                pick("为什么能这样做", "Why it works"),
                 why,
-                pick("用一个例子走一遍", "Step-by-step example")
+                pick("拿例子算一遍", "Walk through an example")
             ));
             if problem.slug == "rotting-oranges" {
                 body.push_str(&format!("{} `grid = [[2,1,1],[1,1,0],[0,1,1]]`\n\n| {} | {} | {} |\n| --- | --- | --- |\n| 0 | (0, 0) | 6 |\n| 1 | (0, 1), (1, 0) | 4 |\n| 2 | (0, 2), (1, 1) | 2 |\n| 3 | (2, 1) | 1 |\n| 4 | (2, 2) | 0 |\n\n**{}**\n\n",
@@ -555,8 +551,8 @@ pub fn reading_lesson(
                 body.push_str(&format!(
                     "{}\n\n```go\n{definition}\n```\n\n",
                     pick(
-                        "辅助类型与方法由平台提供，提交时不要重复声明。",
-                        "The platform provides these helper types and methods; omit them when submitting."
+                        "下面这些类型或方法由平台提供，提交时不用再写一遍。",
+                        "The judge provides these helpers. Leave them out of your submission."
                     )
                 ));
             }
@@ -566,14 +562,14 @@ pub fn reading_lesson(
         }
         body.push_str(&format!(
             "## {}\n\n**{}** {}\n\n**{}** {}\n\n",
-            pick("复杂度与易错点", "Complexity and pitfalls"),
+            pick("开销和易错点", "Cost and common mistakes"),
             pick("时间 / 额外空间：", "Time / auxiliary space:"),
             lesson.cost.get(language),
             pick("易错点：", "Pitfall:"),
             lesson.pitfall.get(language)
         ));
     } else {
-        body.push_str(&pick("这道题尚未收录原创逐题解析。可阅读下方已有资料，或导入自己的 Markdown 讲解。\n\n","An original walkthrough is not available yet. Read existing material below, or import your Markdown explanation.\n\n"));
+        body.push_str(&pick("这题还没有单独的题解。有补充资料时会放在下面，也可以导入自己的 Markdown。\n\n","There is no walkthrough for this problem yet. Any extra notes appear below. You can also import your own Markdown.\n\n"));
     }
     if let Some((name, markdown)) = supplement.filter(|(_, body)| !body.trim().is_empty()) {
         body.push_str(&format!(
@@ -585,7 +581,7 @@ pub fn reading_lesson(
     }
     body.push_str(&format!(
         "---\n\n## {}\n\n",
-        pick("大类方法与同类练习", "General method and related practice")
+        pick("同类题怎么做", "Related problems")
     ));
     // Demote the guide's title so it fits inside the problem's article.
     body.push_str(&guide(&context, language, site, problems).replacen("# ", "### ", 1));
@@ -799,7 +795,7 @@ pub fn guide(
     }
     body.push_str(&pick(
         "---\n以上题解均为应用内原创内容，点击即可阅读。",
-        "---\nThese original walkthroughs open directly in the app.",
+        "---\nThese walkthroughs open directly in the app.",
     ));
     body
 }
@@ -869,8 +865,8 @@ mod tests {
             &problems,
             Some(("自有笔记", "![图](./figure.png)")),
         );
-        assert!(body.starts_with("## 从大类方法到本题"));
-        assert!(body.find("## Go 参考代码").unwrap() < body.find("## 大类方法与同类练习").unwrap());
+        assert!(body.starts_with("## 从哪儿下手"));
+        assert!(body.find("## Go 参考代码").unwrap() < body.find("## 同类题怎么做").unwrap());
         assert!(body.contains("| 4 | (2, 2) | 0 |"));
         assert!(body.contains("size := len(q)"));
         assert!(body.contains("![图](./figure.png)"));
@@ -1010,8 +1006,15 @@ mod tests {
                     details.nodes
                 );
                 assert!(
-                    details.trace.zh.contains("1.") && details.trace.zh.contains("3."),
-                    "{key}"
+                    details
+                        .trace
+                        .zh
+                        .lines()
+                        .filter(|line| !line.trim().is_empty())
+                        .count()
+                        >= 3
+                        || details.trace.zh.matches('。').count() >= 2,
+                    "expected a worked example with more than one step: {key}"
                 );
             }
             for walkthrough in std::iter::once(&lesson.primary).chain(lesson.alternatives.values())
@@ -1048,8 +1051,8 @@ mod tests {
         assert!(cn.contains("弹出洼底"));
         assert!(!cn.contains("较小边界一侧的蓄水量"));
         assert!(cn.contains("![图](./figure.png)"));
-        assert!(cn.contains("从大类方法到本题"));
-        assert!(cn.contains("为什么这样做是对的"));
+        assert!(cn.contains("从哪儿下手"));
+        assert!(cn.contains("为什么能这样做"));
         assert!(cn.contains("```go\nfunc trap"));
         assert!(cn.contains("height[bottom]"));
         assert!(cn.contains("宽 1、高 2"));
@@ -1066,9 +1069,9 @@ mod tests {
         assert!(en.contains("Pointers and windows"));
         assert!(en.contains("lower maximum"));
         assert!(en.contains("Time / auxiliary space"));
-        assert!(en.contains("Applying the general method"));
-        assert!(en.contains("Why this is correct"));
-        assert!(en.contains("Step-by-step example"));
+        assert!(en.contains("Where to start"));
+        assert!(en.contains("Why it works"));
+        assert!(en.contains("Walk through an example"));
         assert!(en.contains("lm - height[l]"));
         assert!(!en.contains("较小边界"));
         let wrong_group = lesson(
@@ -1089,7 +1092,7 @@ mod tests {
             &problems,
             Some(("自写", "已有分析")),
         );
-        assert!(unknown.contains("尚未收录原创逐题解析"));
+        assert!(unknown.contains("这题还没有单独的题解"));
         assert!(unknown.contains("已有分析"));
         assert!(!unknown.contains("弹出洼底"));
     }

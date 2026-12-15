@@ -47,7 +47,7 @@ pub fn document(route: &str) -> Option<String> {
     let course = selected(route)?;
     let index = COURSES.iter().position(|c| c.id == course.id)?;
     let mut body = format!(
-        "# {}\n\n{} · 第 {} / {} 课 · 原创离线课程\n\n## 学习目标\n\n{}\n\n",
+        "# {}\n\n{} · 第 {} / {} 课\n\n## 先想一想\n\n{}\n\n",
         course.title,
         course.unit,
         index + 1,
@@ -56,7 +56,7 @@ pub fn document(route: &str) -> Option<String> {
     );
     body.push_str("## 先修知识\n\n");
     if course.prerequisites.is_empty() {
-        body.push_str("本课从零开始，不需要先刷题。\n\n");
+        body.push_str("这课可以直接读。\n\n");
     }
     for id in &course.prerequisites {
         if let Some(prerequisite) = COURSES.iter().find(|c| c.id == *id) {
@@ -66,7 +66,7 @@ pub fn document(route: &str) -> Option<String> {
             ));
         }
     }
-    body.push_str(&format!("\n## 核心概念\n\n{}\n\n## 过程推演\n\n{}\n\n## Go 实验\n\n先预测输出，再复制到本机 Go 环境运行。实验是独立程序，不会替换题目草稿。\n\n```go\n{}\n```\n\n预期输出：\n\n```text\n{}\n```\n\n## 复杂度与边界\n\n{}\n\n## 自己试一试\n\n{}\n\n", course.concept, course.trace, course.code, course.output, course.boundary, course.exercise));
+    body.push_str(&format!("\n## 怎么想\n\n{}\n\n## 算一遍\n\n{}\n\n## Go 实验\n\n先猜输出，再用 Go 跑一次。下面是独立的小程序。\n\n```go\n{}\n```\n\n预期输出：\n\n```text\n{}\n```\n\n## 复杂度与边界\n\n{}\n\n## 自己试一试\n\n{}\n\n", course.concept, course.trace, course.code, course.output, course.boundary, course.exercise));
     if route.ends_with(":answers") {
         body.push_str(&format!(
             "## 核对思路\n\n{}\n\n[收起核对思路](leetdesk://course/{})\n\n",
@@ -74,7 +74,7 @@ pub fn document(route: &str) -> Option<String> {
         ));
     } else {
         body.push_str(&format!(
-            "[完成练习后查看核对思路](leetdesk://course-answer/{})\n\n",
+            "[展开答案](leetdesk://course-answer/{})\n\n",
             course.id
         ));
     }
@@ -93,7 +93,7 @@ pub fn document(route: &str) -> Option<String> {
         ));
     }
     if !course.practice.is_empty() {
-        body.push_str("\n学完本课后，可在左侧解法目录练习：\n\n");
+        body.push_str("\n想找题练，可以从这里开始：\n\n");
         for topic in &course.practice {
             body.push_str(&format!("- {topic}\n"));
         }

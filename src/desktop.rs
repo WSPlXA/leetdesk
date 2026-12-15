@@ -499,7 +499,7 @@ impl Workspace {
                     hard_tabs: false,
                 })
                 .placeholder(ui::text(
-                    "# 我的思路\n\n记录做法、复杂度与易错点。支持 Markdown，保存后自动渲染。",
+                    "# 我的思路\n\n记录做法、开销和易错点。支持 Markdown，保存后自动渲染。",
                     cx,
                 ))
                 .default_value(saved_note.clone())
@@ -722,7 +722,7 @@ impl Workspace {
         self.note_editor.update(cx, |state, cx| {
             state.set_placeholder(
                 ui::text(
-                    "# 我的思路\n\n记录做法、复杂度与易错点。支持 Markdown，保存后自动渲染。",
+                    "# 我的思路\n\n记录做法、开销和易错点。支持 Markdown，保存后自动渲染。",
                     cx,
                 ),
                 window,
@@ -4256,11 +4256,11 @@ mod ui_tests {
                 .rendered_text();
             assert!(text.as_str().contains("Graphs and state-space search"));
             assert!(text.as_str().contains("Seed BFS with all rotten oranges"));
-            assert!(text.as_str().contains("Applying the general method"));
-            assert!(text.as_str().contains("Why this is correct"));
-            assert!(text.as_str().contains("Go reference solution"));
+            assert!(text.as_str().contains("Where to start"));
+            assert!(text.as_str().contains("Why it works"));
+            assert!(text.as_str().contains("Go reference code"));
             assert!(text.as_str().contains("func orangesRotting"));
-            assert!(text.as_str().contains("Step-by-step example"));
+            assert!(text.as_str().contains("Walk through an example"));
             assert!(text.as_str().contains("fresh=0"));
             assert!(text.as_str().contains("Problem-specific pitfall"));
             assert!(!text.as_str().contains("Look up target minus"));
@@ -6002,7 +6002,7 @@ mod ui_tests {
                 .1
                 .read(cx)
                 .rendered_text();
-            assert!(text.as_str().contains("学习目标"));
+            assert!(text.as_str().contains("先想一想"));
             assert!(text.as_str().contains("循环不变量"));
             assert!(!text.as_str().contains("计数器等于已处理部分"));
             view.update(cx, |workspace, cx| {
@@ -6145,7 +6145,7 @@ mod ui_tests {
                     .read(cx)
                     .rendered_text()
                     .as_str()
-                    .starts_with("从大类方法到本题")
+                    .starts_with("从哪儿下手")
             );
             window.click(("lesson-section", 5usize), cx);
             window.render_frame(cx);
