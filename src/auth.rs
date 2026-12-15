@@ -1312,7 +1312,40 @@ impl Render for AccountShell {
                         .child(ui::text(self.message.clone(), cx)),
                 );
             }
-            root = root.child(div().px_5().py_2().text_xs().text_color(theme::color(0xa9b0bb, cx)).child(ui::text("在官方页面自行完成登录。登录会话由此设备的浏览器保存，程序不读取你的密码或会话 Cookie。", cx)));
+            let passkey_hint = if ui::language(cx) == leetdesk::i18n::UiLanguage::English {
+                "GitHub passkey not working here? Try another sign-in method already set up for your existing LeetCode account. Signing in to LeetCode in Edge or Chrome does not sign you in here."
+            } else {
+                "GitHub passkey 用不了？试试原力扣账号已绑定的邮箱或手机号。在 Edge 或 Chrome 登录力扣不会自动登录到这里。"
+            };
+            root = root.child(
+                div()
+                    .px_5()
+                    .py_2()
+                    .flex()
+                    .flex_col()
+                    .gap_1()
+                    .text_xs()
+                    .text_color(theme::color(0xa9b0bb, cx))
+                    .child(ui::text(
+                        "在官方页面自行完成登录。登录会话由此设备的浏览器保存，程序不读取你的密码或会话 Cookie。",
+                        cx,
+                    ))
+                    .child(passkey_hint)
+                    .child(
+                        div().child(
+                            Button::new("open-leetcode-website")
+                                .label(if ui::language(cx) == leetdesk::i18n::UiLanguage::English {
+                                    "Open LeetCode website"
+                                } else {
+                                    "打开力扣网页版"
+                                })
+                                .ghost()
+                                .on_click(cx.listener(|this, _, _, cx| {
+                                    cx.open_url(this.site.origin());
+                                })),
+                        ),
+                    ),
+            );
         }
         root
     }
