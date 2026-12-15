@@ -32,6 +32,8 @@ jobs:
         run: cargo test --locked --no-default-features --features server --lib --bin leetdesk-server
       - name: Java runner regression
         run: cargo test --locked --no-default-features --lib java_runner_round_trips_all_json_control_characters -- --ignored
+      - name: Java course experiments
+        run: python3 scripts/check_curriculum_java.py
       - name: Go runner integration
         run: cargo test --locked --no-default-features --test go_integration go_runner_ -- --ignored --test-threads=1
 

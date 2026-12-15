@@ -907,7 +907,14 @@ impl Workspace {
                                             b.text_color(theme::color(ACCENT, cx))
                                         })
                                         .on_click(cx.listener(move |this, _, _, cx| {
-                                            this.select_learning(route.clone(), cx)
+                                            let lang =
+                                                leetdesk::curriculum::code_language(&this.filter);
+                                            this.select_learning(
+                                                leetdesk::curriculum::course_route(
+                                                    &course.id, lang, false,
+                                                ),
+                                                cx,
+                                            );
                                         }))
                                 }),
                         )
@@ -1564,7 +1571,7 @@ impl Workspace {
                 "先修知识",
                 "怎么想",
                 "算一遍",
-                "Go 实验",
+                leetdesk::curriculum::CODE_HEADING,
                 "复杂度与边界",
                 "自己试一试",
                 "继续学习",
