@@ -204,25 +204,26 @@ pub fn run_java(
         let Some(case) = cases.get(index) else {
             continue;
         };
-        if let Ok(actual) = serde_json::from_str::<Value>(actual) {
-            let mut expected = case.expected.clone();
-            let mut compared = actual.clone();
-            if problem.unordered
-                && let (Some(left), Some(right)) =
-                    (expected.as_array_mut(), compared.as_array_mut())
-            {
-                left.sort_by_key(Value::to_string);
-                right.sort_by_key(Value::to_string);
-            }
-            results.push(CaseResult {
-                index,
-                input: case.input.clone(),
-                expected: case.expected.clone(),
-                actual,
-                passed: expected == compared,
-                error: String::new(),
-            });
+        let (actual, error) = match serde_json::from_str::<Value>(actual) {
+            Ok(value) => (value, String::new()),
+            Err(error) => (Value::Null, format!("无法解析 Java 用例结果：{error}")),
+        };
+        let mut expected = case.expected.clone();
+        let mut compared = actual.clone();
+        if problem.unordered
+            && let (Some(left), Some(right)) = (expected.as_array_mut(), compared.as_array_mut())
+        {
+            left.sort_by_key(Value::to_string);
+            right.sort_by_key(Value::to_string);
         }
+        results.push(CaseResult {
+            index,
+            input: case.input.clone(),
+            expected: case.expected.clone(),
+            actual,
+            passed: error.is_empty() && expected == compared,
+            error,
+        });
     }
     let passed = results.iter().filter(|case| case.passed).count();
     let mut output = format!("本地 Java 用例：{passed}/{} 通过\n", cases.len());
@@ -235,6 +236,9 @@ pub fn run_java(
             case.expected,
             case.actual
         ));
+        if !case.error.is_empty() {
+            output.push_str(&format!("错误：{}\n", case.error));
+        }
     }
     if !success || results.len() < cases.len() {
         output.push_str(&format!("\n执行未完成\n{raw}"));
@@ -271,7 +275,25 @@ class TreeNode {{ int val; TreeNode left, right; TreeNode() {{}} TreeNode(int va
 class LeetDeskHarness {{
     static ListNode list(int[] values) {{ ListNode head = null, tail = null; for (int value : values) {{ ListNode node = new ListNode(value); if (tail == null) head = node; else tail.next = node; tail = node; }} return head; }}
     static TreeNode tree(Integer[] values) {{ if (values.length == 0 || values[0] == null) return null; TreeNode root = new TreeNode(values[0]); ArrayDeque<TreeNode> queue = new ArrayDeque<>(); queue.add(root); int i = 1; while (!queue.isEmpty() && i < values.length) {{ TreeNode node = queue.remove(); if (i < values.length && values[i] != null) {{ node.left = new TreeNode(values[i]); queue.add(node.left); }} i++; if (i < values.length && values[i] != null) {{ node.right = new TreeNode(values[i]); queue.add(node.right); }} i++; }} return root; }}
-    static String quote(String value) {{ StringBuilder out = new StringBuilder("\""); for (char ch : value.toCharArray()) {{ if (ch == '\\' || ch == '"') out.append('\\'); if (ch == '\n') out.append("\\n"); else if (ch == '\r') out.append("\\r"); else if (ch == '\t') out.append("\\t"); else out.append(ch); }} return out.append('"').toString(); }}
+    static String quote(String value) {{
+        StringBuilder out = new StringBuilder("\"");
+        for (char ch : value.toCharArray()) {{
+            switch (ch) {{
+                case '\\' -> out.append("\\\\");
+                case '"' -> out.append("\\\"");
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                case '\b' -> out.append("\\b");
+                case '\f' -> out.append("\\f");
+                default -> {{
+                    if (ch < 0x20) out.append(String.format(Locale.ROOT, "\\u%04x", (int) ch));
+                    else out.append(ch);
+                }}
+            }}
+        }}
+        return out.append('"').toString();
+    }}
     static String json(Object value) {{
         if (value == null) return "null";
         if (value instanceof String s) return quote(s);
@@ -513,5 +535,35 @@ mod tests {
             .unwrap();
             assert_eq!(result.passed, expected, "{}", result.output);
         }
+    }
+    #[test]
+    #[ignore = "requires JDK"]
+    fn java_runner_round_trips_all_json_control_characters() {
+        let mut problem = crate::catalog::builtin().unwrap().remove(0);
+        problem.function = "solve".into();
+        problem.parameters.clear();
+        problem.returns = Kind::String;
+        let text = (0u8..32).map(char::from).collect::<String>() + "\"\\";
+        let case = Case {
+            input: vec![],
+            expected: Value::String(text),
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let result = run_java(
+            &problem,
+            r#"class Solution {
+                String solve() {
+                    StringBuilder value = new StringBuilder();
+                    for (char c = 0; c < 32; c++) value.append(c);
+                    return value.append('"').append('\\').toString();
+                }
+            }"#,
+            std::slice::from_ref(&case),
+            dir.path(),
+            Arc::new(AtomicBool::new(false)),
+        )
+        .unwrap();
+        assert_eq!(result.passed, 1, "{}", result.output);
+        assert_eq!(result.cases[0].actual, case.expected);
     }
 }

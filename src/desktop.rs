@@ -3914,7 +3914,7 @@ fn capture_frame(_: &mut Window, _: &mut App, _: &std::path::Path) -> Result<()>
     Err(anyhow!("Native capture requires --features design-review"))
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "design-review"))]
 pub fn apply_theme(cx: &mut App) {
     apply_appearance(Appearance::Dark, cx);
 }
@@ -4118,7 +4118,7 @@ pub fn bind_keys(cx: &mut App) {
     ]);
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "design-review"))]
 mod ui_tests {
     use super::*;
     use gpui_kit::TestAppContext;
