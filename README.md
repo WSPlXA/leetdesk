@@ -6,11 +6,12 @@
 
 ## 安装与首次使用
 
-1. 下载与你的设备对应的压缩包并解压：
+1. 下载对应的安装包，或解压便携版：
 
    | 系统 | 文件 | 启动方式 |
    | --- | --- | --- |
-   | Windows x64 | `leetdesk-windows-x86_64.zip` | 运行 `leetdesk.exe` |
+   | Windows x64（安装版） | `LeetDesk-Setup-x64.exe` | 安装后从开始菜单启动 |
+   | Windows x64（便携版） | `leetdesk-windows-x86_64.zip` | 解压后运行 `leetdesk.exe` |
    | Intel Mac | `leetdesk-macos-x86_64.zip` | 打开 `LeetDesk.app` |
    | Apple Silicon Mac | `leetdesk-macos-aarch64.zip` | 打开 `LeetDesk.app` |
 
@@ -29,6 +30,10 @@
    若在内置登录页通过 GitHub 登录时无法使用 passkey，可在 GitHub 官方页面选择已配置的密码与双重验证等替代方式，或点击 **打开力扣网页版**，在系统浏览器进入**原来的力扣账号**，确认该账号的官方邮箱／手机号等其他登录方式，再回到 LeetDesk 登录同一账号（无需新建账号或解绑 GitHub）。LeetDesk 不会自动导入系统浏览器的登录会话；若该账号没有替代登录方式，可在浏览器继续使用力扣网页版，或在 LeetDesk 使用离线缓存／离线课程与题解。
 
 4. 从左侧选择题单或主题，再按状态、难度和关键词筛选。打开题目后，在编辑器上方切换 Go / Java；两个语言的解答分别保存。**运行用例**检查当前代码，**提交**交给 LeetCode 判题。
+
+Windows Setup 只为当前用户安装，默认不需要管理员权限。程序在 `%LOCALAPPDATA%\Programs\LeetDesk`，数据在 `%LOCALAPPDATA%\LeetDesk\data`。安装新版 Setup 和卸载都不会删除数据。安装包未签名时，Windows 可能提示无法验证发布者；遵循设备的安全策略。
+
+从便携版迁移：先退出便携版，在首次安装时选中含有 `leetdesk.sqlite3` 的旧 `data` 文件夹。Setup 会复制，而不是移动或删除原文件；安装版已有数据时不会合并或覆盖。若已启动过安装版，请先备份两边的数据，再用应用内笔记备份功能导入，或用 `--data-dir` 明确打开旧目录。Setup 版可在设置中打开官方 Release 下载新版安装包。
 
 Windows x64 便携版可在 **设置 → 一键升级** 检查官方 GitHub 正式版。点按后如发现新版本，会核对下载完整性、保存笔记与草稿，再替换程序并重启；原数据目录不动。请先解压到本机可写的 NTFS 文件夹，并关闭其他 LeetDesk 实例。更新不会请求管理员权限，也不会修改 Windows 安全设置；若设备阻止，仍可按设备策略由管理员安装。Microsoft Store 版由商店管理更新，应用里的按钮会打开商店的更新页。
 
@@ -164,7 +169,7 @@ Windows PowerShell 启动前可设置 `$env:LEETDESK_SYNC_URL='https://你的域
 
 ## 数据与离线模式
 
-Windows 默认把数据保存在**启动时的工作目录**下的 `data/`；macOS 默认位置是 `~/Library/Application Support/LeetDesk/`。需要固定或迁移数据目录时，启动时传入 `--data-dir PATH`，或设置 `LEETDESK_DATA`。
+Windows 便携版默认用**启动时的工作目录**下的 `data/`，Setup 版默认用 `%LOCALAPPDATA%\LeetDesk\data`，Store 版使用该应用包的 `LocalState`；macOS 默认位置是 `~/Library/Application Support/LeetDesk/`。需要固定或迁移数据目录时，启动时传入 `--data-dir PATH`，或设置 `LEETDESK_DATA`。
 
 ```sh
 leetdesk --data-dir /path/to/my-leetdesk-data
@@ -218,6 +223,6 @@ Windows 也可显式指定 `+stable-x86_64-pc-windows-msvc`。真实 Go/gopls �
 
 ## 发布
 
-[GitHub Actions 工作流](.github/workflows/release.yml) 只在手动运行时构建 Windows x64、Intel Mac 和 Apple Silicon Mac 包，不会因推送提交或标签自动启动。到仓库的 **Actions → Build and release → Run workflow**，留空 `release_tag` 只生成 Actions 产物；填入已推送、与 `Cargo.toml` 版本一致的标签（如 `v0.2.0`）则在三个构建都成功后创建 Release 并上传压缩包。Windows 构建还会运行桌面端测试。[服务端镜像工作流](.github/workflows/server-image.yml) 也只接受手动触发，先测试再推送 GHCR。
+[GitHub Actions 工作流](.github/workflows/release.yml) 只在手动运行时构建 Windows x64、Intel Mac 和 Apple Silicon Mac 包，不会因推送提交或标签自动启动。到仓库的 **Actions → Build and release → Run workflow**，留空 `release_tag` 只生成 Actions 产物；填入已推送、与 `Cargo.toml` 版本一致的标签（如 `v0.2.0`）则在三个构建都成功后创建 Release 并上传三个 ZIP 和 Windows Setup。Windows 构建还会运行桌面端测试。[服务端镜像工作流](.github/workflows/server-image.yml) 也只接受手动触发，先测试再推送 GHCR。
 
 项目使用 [MIT License](LICENSE)。

@@ -2886,6 +2886,7 @@ impl Workspace {
             }
         };
         let portable = leetdesk::update::is_portable();
+        let setup = leetdesk::update::is_setup();
         let (title, detail) = if portable {
             let button = if self.update_busy {
                 label("处理中…", "Working…")
@@ -2896,6 +2897,14 @@ impl Workspace {
                 "按钮会检查官方 GitHub 正式版；有新版本就保存笔记和草稿，再升级重启。",
                 "Checks the official GitHub release. When an update is available, saves your work, installs it, and restarts.",
             )))
+        } else if setup {
+            (
+                label("下载新版安装包", "Download a new Setup"),
+                label(
+                    "从 GitHub 下载并运行新版 Setup，笔记和草稿会保留。",
+                    "Run the new Setup from GitHub. Your notes and drafts are kept.",
+                ),
+            )
         } else {
             (
                 label("在 Microsoft Store 更新", "Update in Microsoft Store"),
@@ -2918,7 +2927,9 @@ impl Workspace {
                     .ghost()
                     .label(title)
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        if !portable {
+                        if setup {
+                            cx.open_url("https://github.com/WSPlXA/leetdesk/releases/latest");
+                        } else if !portable {
                             cx.open_url("ms-windows-store://downloadsandupdates");
                         } else {
                             this.desktop_update(cx);
