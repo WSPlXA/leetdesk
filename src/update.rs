@@ -165,9 +165,16 @@ mod windows {
         ) -> i32;
     }
 
+    pub fn is_setup() -> bool {
+        std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(|dir| dir.join("leetdesk-setup.marker")))
+            .is_some_and(|marker| marker.is_file())
+    }
+
     pub fn is_portable() -> bool {
         // APPMODEL_ERROR_NO_PACKAGE. Fail closed for other unexpected results.
-        unsafe { GetCurrentPackageFullName(&mut 0, std::ptr::null_mut()) == 15700 }
+        !is_setup() && unsafe { GetCurrentPackageFullName(&mut 0, std::ptr::null_mut()) == 15700 }
     }
 
     pub fn packaged_data_dir() -> Result<Option<PathBuf>> {
@@ -202,7 +209,7 @@ mod windows {
     pub fn check() -> Result<Option<Update>> {
         ensure!(
             is_portable(),
-            "package updates are managed by Microsoft Store"
+            "this updater is only for portable ZIP installations"
         );
         let response = client()?
             .get("https://api.github.com/repos/WSPlXA/leetdesk/releases/latest")
@@ -221,7 +228,7 @@ mod windows {
     pub fn stage(update: Update) -> Result<Staged> {
         ensure!(
             is_portable(),
-            "package updates are managed by Microsoft Store"
+            "this updater is only for portable ZIP installations"
         );
         let exe = std::env::current_exe()?;
         ensure!(

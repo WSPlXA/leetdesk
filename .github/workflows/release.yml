@@ -83,6 +83,18 @@ jobs:
           Copy-Item README.md, LICENSE package/
           Compress-Archive -Path package/* -DestinationPath '${{ matrix.artifact }}.zip'
 
+      - name: Build and verify Windows Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/package-windows-setup.ps1 -Exe target/${{ matrix.target }}/release/leetdesk.exe -Verify
+
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: release-LeetDesk-Setup-x64
+          path: dist-setup/LeetDesk-Setup-x64.exe
+          if-no-files-found: error
+
       - name: Package macOS
         if: runner.os == 'macOS'
         shell: bash
@@ -115,8 +127,10 @@ jobs:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           shopt -s nullglob
-          files=(dist/*.zip)
-          test "${#files[@]}" -eq 3
+          zips=(dist/*.zip)
+          test "${#zips[@]}" -eq 3
+          test -s dist/LeetDesk-Setup-x64.exe
+          files=("${zips[@]}" dist/LeetDesk-Setup-x64.exe)
           if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$RELEASE_TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
           else

@@ -4,6 +4,8 @@ extern crate gpui_kit as gpui;
 mod auth;
 mod desktop;
 mod markdown;
+#[cfg(all(windows, target_arch = "x86_64"))]
+mod setup_data;
 mod theme;
 mod ui;
 mod window_chrome;
@@ -83,6 +85,27 @@ fn run() -> Result<()> {
     } else {
         default_data_dir()?
     };
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    if let Some(source) = args
+        .first()
+        .is_some_and(|arg| arg == "--migrate-portable-data")
+        .then(|| {
+            args.get(1)
+                .context("--migrate-portable-data needs a directory")
+        })
+        .transpose()?
+    {
+        anyhow::ensure!(
+            leetdesk::update::is_setup(),
+            "migration requires the Setup edition"
+        );
+        anyhow::ensure!(args.len() == 2, "migration requires exactly one directory");
+        anyhow::ensure!(
+            root == setup_data::data_dir()?,
+            "automatic migration requires the default data directory"
+        );
+        return setup_data::migrate(std::path::Path::new(source));
+    }
     let store = Store::open(root)?;
     if let Some(index) = args.iter().position(|arg| arg == "--import-catalog") {
         let path = PathBuf::from(
@@ -167,6 +190,11 @@ fn default_data_dir() -> Result<PathBuf> {
     #[cfg(all(windows, target_arch = "x86_64"))]
     if let Some(path) = leetdesk::update::packaged_data_dir()? {
         return Ok(path);
+    }
+
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    if leetdesk::update::is_setup() {
+        return setup_data::data_dir();
     }
 
     #[cfg(target_os = "macos")]

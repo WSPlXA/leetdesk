@@ -1,0 +1,41 @@
+name: Windows Setup validation
+
+on:
+  push:
+    branches:
+      - feat/windows-setup
+    paths:
+      - 'packaging/windows/**'
+      - 'scripts/package-windows-setup.ps1'
+      - 'src/**'
+      - 'Cargo.*'
+      - '.github/workflows/windows-setup.yml'
+  pull_request:
+    paths:
+      - 'packaging/windows/**'
+      - 'scripts/package-windows-setup.ps1'
+      - 'src/main.rs'
+      - 'src/update.rs'
+      - 'src/setup_data.rs'
+      - '.github/workflows/windows-setup.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build LeetDesk
+        run: cargo build --locked --release --bin leetdesk
+      - name: Build and verify Setup
+        shell: pwsh
+        run: ./scripts/package-windows-setup.ps1 -Exe target/release/leetdesk.exe -Verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LeetDesk-Setup-x64
+          path: dist-setup/LeetDesk-Setup-x64.exe
+          if-no-files-found: error
