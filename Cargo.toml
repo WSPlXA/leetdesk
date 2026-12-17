@@ -1,6 +1,6 @@
 [package]
 name = "leetdesk"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2024"
 description = "A native GPUI workspace for practicing LeetCode in Go and Java"
 license = "MIT"
